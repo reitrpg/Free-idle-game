@@ -45,7 +45,7 @@ main{max-width:1120px;margin:22px auto;padding:0 16px 60px}.stats{display:grid;g
 const $=id=>document.getElementById(id);
 const fmt=n=>{if(Number.isNaN(n))return '—';if(n===Infinity)return '∞';if(n===-Infinity)return '-∞';if(Math.abs(n)<1000)return n.toFixed(Math.abs(n)<10?2:0);const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return i===u.length-1&&Math.abs(n)>=1000?n.toExponential(2):n.toFixed(Math.abs(n)<10?2:1)+u[i]};
 const BUILDING_GROWTH=1.0;
-const SECTOR_MULTIPLIER=1.6;
+const SECTOR_MULTIPLIER=1.2;
 const sectors=[
 {name:'漂流ステーション',desc:'停止した観測施設。まずは小さな星核反応を確立する。',need:2e4,data:80,reward:1},
 {name:'薄明の衛星',desc:'氷に覆われた衛星。冷却設備から安定した出力を得る。',need:6e5,data:1.5e3,reward:2},
