@@ -33,7 +33,7 @@ main{max-width:1120px;margin:22px auto;padding:0 16px 60px}.stats{display:grid;g
 <div class="panel" id="tab-build"><h2>生産設備</h2><div class="sub">エネルギーを生み出し、研究を進める自動設備。</div><div id="buildings"></div></div>
 <div class="panel hidden" id="tab-research"><h2>技術研究</h2><div class="sub">研究データを消費して生産系統を拡張する。</div><div id="researches"></div></div>
 <div class="panel hidden" id="tab-missions"><h2>復旧指令</h2><div class="sub">達成すると追加報酬を獲得する。</div><div id="missions"></div></div>
-<div class="panel hidden" id="tab-permanent"><h2>恒久強化</h2><div class="sub">宙域復旧時に得る再生片で購入。周回後も維持される。</div><div id="permanents"></div></div>
+<div class="panel hidden" id="tab-permanent"><h2>恒久強化</h2><div class="sub">宙域復旧時に得る再生片で購入。周回後も維持される。各宙域の復旧にはエネルギーと研究データの両方が必要。</div><div id="permanents"></div></div>
 </section>
 </div>
 <div class="footer">進行状況はこのブラウザに自動保存されます。オフライン進行は最大8時間分です。</div>
@@ -43,13 +43,15 @@ main{max-width:1120px;margin:22px auto;padding:0 16px 60px}.stats{display:grid;g
 'use strict';
 const $=id=>document.getElementById(id);
 const fmt=n=>{if(Number.isNaN(n))return '—';if(n===Infinity)return '∞';if(n===-Infinity)return '-∞';if(Math.abs(n)<1000)return n.toFixed(Math.abs(n)<10?2:0);const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return i===u.length-1&&Math.abs(n)>=1000?n.toExponential(2):n.toFixed(Math.abs(n)<10?2:1)+u[i]};
+const BUILDING_GROWTH=1.19;
+const SECTOR_MULTIPLIER=7;
 const sectors=[
 {name:'漂流ステーション',desc:'停止した観測施設。まずは小さな星核反応を確立する。',need:2e4,data:80,reward:1},
-{name:'薄明の衛星',desc:'氷に覆われた衛星。冷却設備から安定した出力を得る。',need:2e6,data:900,reward:2},
-{name:'硝子の nebula',desc:'結晶雲が漂う宙域。研究効率を大きく引き上げる。',need:3e9,data:1.5e4,reward:4},
-{name:'崩落したリング',desc:'星環の残骸を再接続し、巨大な発電網を復元する。',need:8e12,data:2e6,reward:8},
-{name:'深宇宙の心臓',desc:'恒星炉の制御核を取り戻し、星系全体を再点火する。',need:4e16,data:3e8,reward:16},
-{name:'原初の星環',desc:'最後の封鎖領域。すべての機能を統合し、星環を再生する。',need:2e21,data:2e11,reward:32}
+{name:'薄明の衛星',desc:'氷に覆われた衛星。冷却設備から安定した出力を得る。',need:6e5,data:1.5e3,reward:2},
+{name:'硝子の nebula',desc:'結晶雲が漂う宙域。研究効率を大きく引き上げる。',need:2e7,data:3e4,reward:4},
+{name:'崩落したリング',desc:'星環の残骸を再接続し、巨大な発電網を復元する。',need:8e8,data:7e5,reward:8},
+{name:'深宇宙の心臓',desc:'恒星炉の制御核を取り戻し、星系全体を再点火する。',need:4e10,data:2e7,reward:16},
+{name:'原初の星環',desc:'最後の封鎖領域。すべての機能を統合し、星環を再生する。',need:2.4e12,data:6e8,reward:32}
 ];
 const buildings=[
 {name:'光子集積器',desc:'基礎的な星核エネルギーを生産。',base:15,rate:0.8,type:'e'},
@@ -96,7 +98,7 @@ function applyOffline(){const now=Date.now(),elapsed=Math.min(8*3600,Math.max(0,
 function load(){try{const raw=localStorage.getItem('orbit-save'),v=raw?JSON.parse(raw):null;if(v&&Array.isArray(v.owned)&&v.owned.length===8&&v.owned.every(x=>Number.isFinite(x)&&x>=0)&&Array.isArray(v.research)&&Array.isArray(v.permanent)&&Array.isArray(v.claims)){s={...fresh(),...v};['e','d','totalE','totalD','shards','bestE'].forEach(k=>{if(!Number.isFinite(s[k])||s[k]<0)s[k]=0});s.sector=Math.max(0,Math.min(6,Math.floor(Number(s.sector)||0)))}else if(raw)log('セーブデータが不正なため、新規データで開始しました。')}catch(e){log('セーブデータを読み込めませんでした。新規データで開始します。')}applyOffline()}
 function mult(kind){let m=1;for(const i of s.research){const r=researches[i];if(r.effect===kind||r.effect==='all')m*=r.mult}for(const i of s.permanent){const p=permanents[i];if(p.effect===kind||p.effect==='all')m*=p.mult}return m}
 function discount(){return s.research.includes(4)?.8:1}
-function rates(){let e=0,d=0;buildings.forEach((b,i)=>{const n=s.owned[i]*b.rate*Math.pow(1.17,Math.max(0,s.owned[i]-1))*Math.pow(5,s.sector);if(b.type==='e')e+=n;else d+=n});return {e:e*mult('energy'),d:d*mult('data')}}
+function rates(){let e=0,d=0;buildings.forEach((b,i)=>{const n=s.owned[i]*b.rate*Math.pow(BUILDING_GROWTH,Math.max(0,s.owned[i]-1))*Math.pow(SECTOR_MULTIPLIER,s.sector);if(b.type==='e')e+=n;else d+=n});return {e:e*mult('energy'),d:d*mult('data')}}
 function clickGain(){return (1+s.owned[0]*.15)*mult('click')*Math.max(1,mult('energy')**.25)*Math.pow(2,s.sector)}
 function cost(i){return buildings[i].base*Math.pow(1.16,s.owned[i])*discount()}
 function canAfford(n){return s.e>=n}
@@ -105,12 +107,12 @@ function buyBulk(i){const g=1.16,first=cost(i);if(s.e<first)return 0;let n=Math.
 function buyMax(){let bought=0;for(let i=0;i<8;i++)bought+=buyBulk(i);if(bought)log('設備を '+bought+' 基購入。');render();save()}
 function tab(t){active=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['build','research','missions','permanent'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));render()}
 function missionValue(m){if(m.kind==='energy')return s.totalE;if(m.kind==='data')return s.totalD;if(m.kind==='count')return s.owned.reduce((a,b)=>a+b,0);if(m.kind==='sector')return s.sector;if(m.kind==='research')return s.research.length;return 0}
-function renderBuild(){ $('buildings').innerHTML=buildings.map((b,i)=>{const c=cost(i),ok=s.e>=c,prod=s.owned[i]*b.rate*Math.pow(1.17,Math.max(0,s.owned[i]-1))*Math.pow(5,s.sector)*mult(b.type==='e'?'energy':'data');return '<div class="item"><div class="row"><strong>'+b.name+' <span class="tag">所持 '+s.owned[i]+'</span></strong><div class="actions" style="margin:0"><button data-buy="'+i+'" '+(ok?'':'disabled')+'>購入 '+fmt(c)+'</button><button data-max="'+i+'" '+(ok?'':'disabled')+'>最大購入</button></div></div><p>'+b.desc+' 現在：'+fmt(prod)+' / 秒</p></div>'}).join('')}
+function renderBuild(){ $('buildings').innerHTML=buildings.map((b,i)=>{const c=cost(i),ok=s.e>=c,prod=s.owned[i]*b.rate*Math.pow(BUILDING_GROWTH,Math.max(0,s.owned[i]-1))*Math.pow(SECTOR_MULTIPLIER,s.sector)*mult(b.type==='e'?'energy':'data');return '<div class="item"><div class="row"><strong>'+b.name+' <span class="tag">所持 '+s.owned[i]+'</span></strong><div class="actions" style="margin:0"><button data-buy="'+i+'" '+(ok?'':'disabled')+'>購入 '+fmt(c)+'</button><button data-max="'+i+'" '+(ok?'':'disabled')+'>最大購入</button></div></div><p>'+b.desc+' 現在：'+fmt(prod)+' / 秒</p></div>'}).join('')}
 function renderResearch(){$('researches').innerHTML=researches.map((r,i)=>{const done=s.research.includes(i);return '<div class="item"><div class="row"><strong>'+r.name+'</strong><button data-research="'+i+'" '+(done||s.d<r.cost?'disabled':'')+'>'+(done?'研究完了':'研究 '+fmt(r.cost))+'</button></div><p>'+r.desc+'</p></div>'}).join('')}
 function renderMissions(){$('missions').innerHTML=missions.map((m,i)=>{const done=s.claims.includes(i),v=missionValue(m),ok=v>=m.goal;return '<div class="item"><div class="row"><strong>'+m.name+'</strong><button data-mission="'+i+'" '+(!ok||done?'disabled':'')+'>'+(done?'受領済み':'報酬 '+fmt(m.reward)+' E')+'</button></div><p>'+m.desc+' <span class="gold">'+fmt(Math.min(v,m.goal))+' / '+fmt(m.goal)+'</span></p></div>'}).join('')}
 function renderPermanent(){$('permanents').innerHTML=permanents.map((p,i)=>{const done=s.permanent.includes(i);return '<div class="item"><div class="row"><strong>'+p.name+'</strong><button data-perm="'+i+'" '+(done||s.shards<p.cost?'disabled':'')+'>'+(done?'取得済み':'購入 '+p.cost+' 片')+'</button></div><p>'+p.desc+'</p></div>'}).join('')}
-function renderSector(){const x=sectors[s.sector];if(!x){$('sectorInfo').innerHTML='<strong>全宙域の復旧完了</strong><p>星環は再び輝きを取り戻した。</p>';$('restoreBtn').disabled=true;$('sectorBar').style.width='100%';return}const p=Math.min(100,s.e/x.need*100);$('sectorInfo').innerHTML='<strong>'+x.name+'</strong><p>'+x.desc+'</p><p>必要資源：'+fmt(x.need)+' エネルギー / '+fmt(x.data)+' データ</p><p>復旧報酬：再生片 '+x.reward+' 個</p>';$('sectorBar').style.width=p+'%';$('restoreBtn').disabled=s.e<x.need||s.d<x.data}
-function render(){const r=rates();$('energy').textContent=fmt(s.e);$('data').textContent=fmt(s.d);$('shards').textContent=fmt(s.shards);$('energyRate').textContent='+'+fmt(r.e)+' / 秒';$('dataRate').textContent='+'+fmt(r.d)+' / 秒';$('clickPower').textContent='クリック +'+fmt(clickGain())+' エネルギー';$('sectorName').textContent=s.sector<6?'第 '+['I','II','III','IV','V','VI'][s.sector]+' 宙域：'+sectors[s.sector].name:'全宙域復旧完了';$('sectorCount').textContent=Math.min(s.sector+1,6)+' / 6';$('completion').textContent=(s.sector>=6?100:Math.floor((s.sector+s.e/sectors[s.sector].need*.15)/6*100))+'%';$('totalBar').style.width=(s.sector>=6?100:Math.min(99,(s.sector+s.e/sectors[s.sector].need*.15)/6*100))+'%';$('clock').textContent='第 '+s.cycle+' サイクル';renderSector();if(active==='build')renderBuild();if(active==='research')renderResearch();if(active==='missions')renderMissions();if(active==='permanent')renderPermanent();$('log').innerHTML=s.logs.map(x=>'<div>'+x+'</div>').join('')}
+function renderSector(){const x=sectors[s.sector];if(!x){$('sectorInfo').innerHTML='<strong>全宙域の復旧完了</strong><p>星環は再び輝きを取り戻した。</p>';$('restoreBtn').disabled=true;$('sectorBar').style.width='100%';return}const ep=Math.min(1,s.e/x.need),dp=Math.min(1,s.d/x.data),p=Math.min(ep,dp)*100;$('sectorInfo').innerHTML='<strong>'+x.name+'</strong><p>'+x.desc+'</p><p>必要エネルギー：'+fmt(x.need)+'（'+(ep*100).toFixed(1)+'%）</p><p>必要研究データ：'+fmt(x.data)+'（'+(dp*100).toFixed(1)+'%）</p><p>復旧報酬：再生片 '+x.reward+' 個</p>';$('sectorBar').style.width=p+'%';$('restoreBtn').disabled=s.e<x.need||s.d<x.data}
+function render(){const r=rates();$('energy').textContent=fmt(s.e);$('data').textContent=fmt(s.d);$('shards').textContent=fmt(s.shards);$('energyRate').textContent='+'+fmt(r.e)+' / 秒';$('dataRate').textContent='+'+fmt(r.d)+' / 秒';$('clickPower').textContent='クリック +'+fmt(clickGain())+' エネルギー';$('sectorName').textContent=s.sector<6?'第 '+['I','II','III','IV','V','VI'][s.sector]+' 宙域：'+sectors[s.sector].name:'全宙域復旧完了';$('sectorCount').textContent=Math.min(s.sector+1,6)+' / 6';$('completion').textContent=(s.sector>=6?100:Math.floor((s.sector+Math.min(1,s.e/sectors[s.sector].need,s.d/sectors[s.sector].data))/6*100))+'%';$('totalBar').style.width=(s.sector>=6?100:Math.min(99,(s.sector+s.e/sectors[s.sector].need*.15)/6*100))+'%';$('clock').textContent='第 '+s.cycle+' サイクル';renderSector();if(active==='build')renderBuild();if(active==='research')renderResearch();if(active==='missions')renderMissions();if(active==='permanent')renderPermanent();$('log').innerHTML=s.logs.map(x=>'<div>'+x+'</div>').join('')}
 $('clickCore').addEventListener('click',()=>{const n=clickGain();s.e+=n;s.totalE+=n;s.clicks++;if(s.clicks%25===0)render()});
 $('buyAll').addEventListener('click',buyMax);$('saveBtn').addEventListener('click',()=>{save();log('セーブしました。');render()});
 $('restoreBtn').addEventListener('click',()=>{const x=sectors[s.sector];if(!x||s.e<x.need||s.d<x.data)return;s.e-=x.need;s.d-=x.data;s.shards+=x.reward;s.restored.push(s.sector);s.sector++;s.cycle++;log(x.name+'を復旧。再生片 '+x.reward+' 個を獲得。');if(s.sector===6)log('全宙域が復旧。星環再生計画、完了。');render();save()});
