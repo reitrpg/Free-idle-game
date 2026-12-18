@@ -41,9 +41,7 @@ function policyOrder(policy,s){
  if(policy==='energy'){
   return s.dataRate<Math.max(1,s.energyRate*.004)?[...data,...energy]:[...energy,...data];
  }
- if(policy==='research'){
-  return s.dataRate<Math.max(1,s.energyRate*.012)?[...data,...energy]:[...data,...energy];
- }
+ if(policy==='research')return [...data,...energy];
  const base=[15,65,420,1800,12500,68000,5e5,3e6],rate=[.8,.28,14,5.5,210,85,3600,1450];
  return [0,1,2,3,4,5,6,7].sort((a,b)=>{
   const sa=rate[a]*Math.pow(1.035,s.owned[a])/(base[a]*Math.pow(1.2,s.owned[a]));
