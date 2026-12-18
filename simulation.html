@@ -50,6 +50,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,logs){
   let lastKey='',lastProgress=start,maxStall=0,iterations=0;
   while(api.snapshot().seconds<limit&&!cancelled){
    let s=api.snapshot();
+   api.click(1);
    api.step(stepSeconds);
    api.claim();
    s=api.snapshot();
