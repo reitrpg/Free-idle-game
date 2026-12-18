@@ -46,16 +46,16 @@ main{max-width:1120px;margin:22px auto;padding:0 16px 60px}.stats{display:grid;g
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt=n=>{if(Number.isNaN(n))return '—';if(n===Infinity)return '∞';if(n===-Infinity)return '-∞';if(Math.abs(n)<1000)return n.toFixed(Math.abs(n)<10?2:0);const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return i===u.length-1&&Math.abs(n)>=1000?n.toExponential(2):n.toFixed(Math.abs(n)<10?2:1)+u[i]};
-const BUILDING_GROWTH=1.06;
-const SECTOR_MULTIPLIER=1.23;
+const BUILDING_GROWTH=1.035;
+const SECTOR_MULTIPLIER=1.14;
 const SECTOR_MECHANICS=['基礎設備を整え、星核の出力を安定させる。','設備ネットワーク解放：エネルギー設備と研究設備が互いの生産を補強する。','研究共鳴解放：完了した研究の数に応じて全生産が上昇する。','過剰駆動解放：設備総数に応じて全生産が上昇する。','均衡回路解放：エネルギー設備と研究設備の数が近いほど生産が上昇する。','星環同期解放：復旧済み宙域と研究成果が最終出力を増幅する。'];
 const sectors=[
-{name:'漂流ステーション',desc:'停止した観測施設。まずは小さな星核反応を確立する。',need:2e4,data:80,reward:1},
-{name:'薄明の衛星',desc:'氷に覆われた衛星。冷却設備から安定した出力を得る。',need:6e5,data:1.5e3,reward:2},
-{name:'硝子星雲',desc:'結晶雲が漂う宙域。研究効率を大きく引き上げる。',need:2e7,data:3e4,reward:4},
-{name:'崩落したリング',desc:'星環の残骸を再接続し、巨大な発電網を復元する。',need:8e8,data:7e5,reward:8},
-{name:'深宇宙の心臓',desc:'恒星炉の制御核を取り戻し、星系全体を再点火する。',need:4e10,data:2e7,reward:16},
-{name:'原初の星環',desc:'最後の封鎖領域。すべての機能を統合し、星環を再生する。',need:2.4e12,data:6e8,reward:32}
+{name:'漂流ステーション',desc:'停止した観測施設。まずは小さな星核反応を確立する。',need:4e5,data:1600,reward:1},
+{name:'薄明の衛星',desc:'氷に覆われた衛星。冷却設備から安定した出力を得る。',need:1.2e7,data:3e4,reward:2},
+{name:'硝子星雲',desc:'結晶雲が漂う宙域。研究効率を大きく引き上げる。',need:4e8,data:6e5,reward:4},
+{name:'崩落したリング',desc:'星環の残骸を再接続し、巨大な発電網を復元する。',need:1.6e10,data:1.4e7,reward:8},
+{name:'深宇宙の心臓',desc:'恒星炉の制御核を取り戻し、星系全体を再点火する。',need:8e11,data:4e8,reward:16},
+{name:'原初の星環',desc:'最後の封鎖領域。すべての機能を統合し、星環を再生する。',need:4.8e13,data:1.2e10,reward:32}
 ];
 const buildings=[
 {name:'光子集積器',desc:'基礎的な星核エネルギーを生産。',base:15,rate:0.8,type:'e'},
@@ -68,16 +68,16 @@ const buildings=[
 {name:'予測演算核',desc:'未来予測で研究を加速。',base:3e6,rate:1450,type:'d'}
 ];
 const researches=[
-{name:'高密度導線',desc:'全エネルギー生産 +50%。',cost:120,effect:'energy',mult:1.5,unlock:0},
-{name:'自律採掘アルゴリズム',desc:'全研究データ生産 +60%。',cost:420,effect:'data',mult:1.6,unlock:0},
-{name:'星核共鳴',desc:'クリック出力を大幅強化。',cost:1300,effect:'click',mult:4,unlock:1},
-{name:'設備標準化',desc:'全設備の生産量 +75%。',cost:4200,effect:'all',mult:1.75,unlock:1},
-{name:'量子圧縮',desc:'全設備の購入価格を20%軽減。',cost:18000,effect:'discount',mult:.8,unlock:2},
-{name:'恒星炉制御',desc:'エネルギー生産 +250%。',cost:85000,effect:'energy',mult:2.5,unlock:2},
-{name:'自己進化演算',desc:'研究データ生産 +300%。',cost:4e5,effect:'data',mult:4,unlock:3},
-{name:'星間同期',desc:'全生産 +300%。',cost:2e6,effect:'all',mult:3,unlock:3},
-{name:'真空零点抽出',desc:'エネルギー生産 +800%。',cost:2e7,effect:'energy',mult:8,unlock:4},
-{name:'原初設計図',desc:'全生産 +1000%。',cost:2e8,effect:'all',mult:11,unlock:5}
+{name:'高密度導線',desc:'全エネルギー生産 +50%。',cost:600,effect:'energy',mult:1.3,unlock:0},
+{name:'自律採掘アルゴリズム',desc:'全研究データ生産 +60%。',cost:2100,effect:'data',mult:1.35,unlock:0},
+{name:'星核共鳴',desc:'クリック出力を大幅強化。',cost:6500,effect:'click',mult:2,unlock:1},
+{name:'設備標準化',desc:'全設備の生産量 +75%。',cost:21000,effect:'all',mult:1.4,unlock:1},
+{name:'量子圧縮',desc:'全設備の購入価格を20%軽減。',cost:90000,effect:'discount',mult:.9,unlock:2},
+{name:'恒星炉制御',desc:'エネルギー生産 +250%。',cost:425000,effect:'energy',mult:1.8,unlock:2},
+{name:'自己進化演算',desc:'研究データ生産 +300%。',cost:2e6,effect:'data',mult:2,unlock:3},
+{name:'星間同期',desc:'全生産 +300%。',cost:1e7,effect:'all',mult:1.8,unlock:3},
+{name:'真空零点抽出',desc:'エネルギー生産 +800%。',cost:1e8,effect:'energy',mult:3,unlock:4},
+{name:'原初設計図',desc:'全生産 +1000%。',cost:1e9,effect:'all',mult:4,unlock:5}
 ];
 const missions=[
 {name:'最初の火',desc:'エネルギーを1,000獲得する。',goal:1000,kind:'energy',reward:120},
@@ -87,13 +87,13 @@ const missions=[
 {name:'大規模発電',desc:'エネルギーを1兆獲得する。',goal:1e12,kind:'energy',reward:1e5},
 {name:'理論の極致',desc:'研究をすべて完了する。',goal:10,kind:'research',reward:1e7}
 ];
-const repeatablePermanents=[{id:'resonance',name:'恒久共振',desc:'全生産を恒久的に強化する。購入ごとに効果が累積。',base:5,growth:1.65,mult:1.18,effect:'all'},{id:'echo',name:'残響増幅',desc:'クリック出力を恒久的に強化する。購入ごとに効果が累積。',base:4,growth:1.6,mult:1.5,effect:'click'},{id:'analysis',name:'異常解析',desc:'周回異常による生産低下を段階的に緩和する（最大60%）。',base:8,growth:1.85,mult:1.08,effect:'anomaly'}];
+const repeatablePermanents=[{id:'resonance',name:'恒久共振',desc:'全生産を恒久的に強化する。最初の強化ほど効率が高く、価格は段階的に上昇。',base:8,growth:1.9,mult:1.1,effect:'all'},{id:'echo',name:'残響増幅',desc:'クリック出力を恒久的に強化する。自動生産を追い越しにくい成長率に調整。',base:6,growth:1.85,mult:1.2,effect:'click'},{id:'analysis',name:'異常解析',desc:'周回異常による生産低下を段階的に緩和する（最大60%）。',base:10,growth:2,mult:1.08,effect:'anomaly'}];
 const permanents=[
-{name:'恒久導管',desc:'全エネルギー生産 +30%。',cost:1,effect:'e',mult:1.3},
-{name:'記憶結晶',desc:'全研究データ生産 +30%。',cost:2,effect:'d',mult:1.3},
-{name:'励起増幅',desc:'クリック出力 +100%。',cost:3,effect:'c',mult:2},
-{name:'設計遺産',desc:'全生産 +50%。',cost:6,effect:'all',mult:1.5},
-{name:'無限炉心',desc:'全生産 +200%。',cost:14,effect:'all',mult:3}
+{name:'恒久導管',desc:'全エネルギー生産 +20%。',cost:2,effect:'e',mult:1.2},
+{name:'記憶結晶',desc:'全研究データ生産 +20%。',cost:3,effect:'d',mult:1.2},
+{name:'励起増幅',desc:'クリック出力 +50%。',cost:4,effect:'c',mult:1.5},
+{name:'設計遺産',desc:'全生産 +25%。',cost:8,effect:'all',mult:1.25},
+{name:'無限炉心',desc:'全生産 +100%。',cost:18,effect:'all',mult:2}
 ];
 const fresh=()=>({e:0,d:0,totalE:0,totalD:0,shards:0,owned:Array(8).fill(0),research:[],permanent:[],protocol:null,permanentLevels:{},anomaly:0,cycleClicks:0,contractClaimed:false,sector:0,restored:[],claims:[],clicks:0,last:Date.now(),started:Date.now(),cycle:1,logs:[],bestE:0,visibleSeconds:0,sectorVisibleStart:0,sectorTimes:[],milestoneClaims:[],lastMeaningfulAction:Date.now(),stallUsedSector:-1,burstUntil:0,supportUntil:0,finaleComplete:false});
 let s=fresh(),active='build',lastRender=0;
@@ -137,9 +137,9 @@ $('importSaveBtn').addEventListener('click',()=>$('importSaveFile').click());
 $('importSaveFile').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const v=JSON.parse(String(reader.result));if(!v||!Array.isArray(v.owned)||v.owned.length!==8||!v.owned.every(x=>Number.isFinite(x)&&x>=0&&x<=1e12)||!Array.isArray(v.research)||!Array.isArray(v.permanent)||!Array.isArray(v.claims))throw new Error('invalid');if(!window.confirm('現在のセーブデータを読み込んだデータで上書きします。事前に書き出しを推奨します。続行しますか？'))return;localStorage.setItem('orbit-save',JSON.stringify(v));window.location.reload()}catch(err){window.alert('セーブデータを読み込めません。ファイル形式または内容を確認してください。')}finally{e.target.value=''}};reader.readAsText(file)});
 $('resetBtn').addEventListener('click',()=>{if(!window.confirm('セーブデータをすべて削除して、最初から開始します。よろしいですか？'))return;try{localStorage.removeItem('orbit-save')}catch(e){log('保存データを削除できませんでした。');render();return}s=fresh();active='build';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='build'));['build','research','missions','permanent'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!=='build'));log('ゲームデータをリセットしました。');save();render();previous=Date.now();saveClock=Date.now()});
 $('nextCycleBtn').addEventListener('click',()=>{if(!s.finaleComplete)return;if(!window.confirm('恒久強化・恒久方針・再生片を維持して新しいサイクルを開始します。今回の設備・研究・宙域進行・指令達成状況はリセットされます。開始しますか？'))return;const keep={shards:s.shards,permanent:s.permanent.slice(),permanentLevels:{...(s.permanentLevels||{})},protocol:s.protocol,cycle:s.cycle+1,visibleSeconds:s.visibleSeconds,clicks:s.clicks,logs:s.logs.slice()};s=fresh();s.shards=keep.shards;s.permanent=keep.permanent;s.permanentLevels=keep.permanentLevels;s.protocol=keep.protocol;s.cycle=keep.cycle;s.anomaly=((keep.cycle-2)%3)+1;s.cycleClicks=0;s.contractClaimed=false;s.visibleSeconds=keep.visibleSeconds;s.sectorVisibleStart=keep.visibleSeconds;s.clicks=keep.clicks;s.logs=keep.logs;log('第 '+s.cycle+' サイクルを開始。恒久強化を引き継ぎました。');save();render();previous=Date.now();saveClock=Date.now()});
-$('restoreBtn').addEventListener('click',()=>{if(s.sector>=6){if(!s.finaleComplete&&s.owned.reduce((a,v)=>a+v,0)>=40&&s.research.length>=10){s.finaleComplete=true;s.shards+=30;log('星環の中枢を再起動。最終目標を達成し、再生片30個を獲得。');render();save()}return}const x=sectors[s.sector];if(!x||s.e<x.need||s.d<x.data)return;s.e-=x.need;s.d-=x.data;s.shards+=x.reward;s.restored.push(s.sector);s.sectorTimes[s.sector]=Math.max(0,s.visibleSeconds-s.sectorVisibleStart);s.sectorVisibleStart=s.visibleSeconds;s.sector++;s.lastMeaningfulAction=Date.now();log(x.name+'を復旧。再生片 '+x.reward+' 個を獲得。');if(s.sector===6)log('全宙域を復旧。最終目標「星環の再起動」が解放された。');render();save()});
+$('restoreBtn').addEventListener('click',()=>{if(s.sector>=6){if(!s.finaleComplete&&s.owned.reduce((a,v)=>a+v,0)>=40&&s.research.length>=10){s.finaleComplete=true;s.shards+=Math.floor(30*(1+.2*Math.sqrt(Math.max(0,s.cycle-1))));log('星環の中枢を再起動。最終目標を達成し、再生片30個を獲得。');render();save()}return}const x=sectors[s.sector];if(!x||s.e<x.need||s.d<x.data)return;s.e-=x.need;s.d-=x.data;s.shards+=Math.max(1,Math.floor(x.reward*(1+.2*Math.sqrt(Math.max(0,s.cycle-1)))));s.restored.push(s.sector);s.sectorTimes[s.sector]=Math.max(0,s.visibleSeconds-s.sectorVisibleStart);s.sectorVisibleStart=s.visibleSeconds;s.sector++;s.lastMeaningfulAction=Date.now();log(x.name+'を復旧。再生片 '+x.reward+' 個を獲得。');if(s.sector===6)log('全宙域を復旧。最終目標「星環の再起動」が解放された。');render();save()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)});
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.buy!==undefined){if(buy(+b.dataset.buy)){s.lastMeaningfulAction=Date.now();render();save()}}if(b.dataset.buy10!==undefined){const i=+b.dataset.buy10,n=buyCount(i,10);if(n){s.lastMeaningfulAction=Date.now();log(buildings[i].name+'を10基購入。');render();save()}}if(b.dataset.max!==undefined){const n=buyBulk(+b.dataset.max);if(n){s.lastMeaningfulAction=Date.now();log(buildings[+b.dataset.max].name+'を '+n+' 基購入。');render();save()}}if(b.dataset.research!==undefined){const i=+b.dataset.research,r=researches[i];if(!s.research.includes(i)&&s.sector>=r.unlock&&s.d>=r.cost*(anomaly()?.research||1)){s.d-=r.cost*(anomaly()?.research||1);s.research.push(i);s.lastMeaningfulAction=Date.now();log('研究完了：'+r.name);render();save()}}if(b.dataset.milestone!==undefined){const i=+b.dataset.milestone,m=milestones[i];if(!(s.milestoneClaims||[]).includes(i)&&milestoneValue(m)>=m.goal){s.milestoneClaims.push(i);s.lastMeaningfulAction=Date.now();if(m.rewardType==='e'){s.e+=m.reward;s.totalE+=m.reward}else if(m.rewardType==='d'){s.d+=m.reward;s.totalD+=m.reward}else s.shards+=m.reward;log('長期目標達成：'+m.name);render();save()}}if(b.dataset.mission!==undefined){const i=+b.dataset.mission,m=missions[i];if(!s.claims.includes(i)&&missionValue(m)>=m.goal){s.claims.push(i);s.lastMeaningfulAction=Date.now();s.e+=m.reward;s.totalE+=m.reward;log('指令達成：'+m.name);render();save()}}if(b.dataset.perm!==undefined){const i=+b.dataset.perm,p=permanents[i];if(p&&!s.permanent.includes(i)&&s.shards>=p.cost){s.lastMeaningfulAction=Date.now();s.shards-=p.cost;s.permanent.push(i);log('恒久強化：'+p.name);render();save()}}if(b.dataset.contract==='claim'){const ct=contractProgress();if(ct&&!s.contractClaimed&&ct.value>=ct.goal){s.contractClaimed=true;s.shards+=5;s.lastMeaningfulAction=Date.now();log('サイクル指令達成：再生片5個を獲得。');render();save()}}if(b.dataset.repeat!==undefined){const p=repeatablePermanents.find(x=>x.id===b.dataset.repeat);if(p){const lv=Math.max(0,Math.floor(Number(s.permanentLevels?.[p.id])||0)),cost=Math.ceil(p.base*Math.pow(p.growth,lv));if(s.shards>=cost){s.shards-=cost;s.permanentLevels=s.permanentLevels||{};s.permanentLevels[p.id]=lv+1;s.lastMeaningfulAction=Date.now();log(p.name+'をLv '+(lv+1)+' に強化。');render();save()}}}if(b.dataset.protocol!==undefined&&!s.protocol&&s.shards>=3){const id=b.dataset.protocol;if(['overdrive','observation','resonance'].includes(id)){s.shards-=3;s.protocol=id;s.lastMeaningfulAction=Date.now();log('恒久方針を選択：'+({overdrive:'星核過給',observation:'観測特化',resonance:'共鳴調律'}[id]));render();save()}}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.buy!==undefined){if(buy(+b.dataset.buy)){s.lastMeaningfulAction=Date.now();render();save()}}if(b.dataset.buy10!==undefined){const i=+b.dataset.buy10,n=buyCount(i,10);if(n){s.lastMeaningfulAction=Date.now();log(buildings[i].name+'を10基購入。');render();save()}}if(b.dataset.max!==undefined){const n=buyBulk(+b.dataset.max);if(n){s.lastMeaningfulAction=Date.now();log(buildings[+b.dataset.max].name+'を '+n+' 基購入。');render();save()}}if(b.dataset.research!==undefined){const i=+b.dataset.research,r=researches[i];if(!s.research.includes(i)&&s.sector>=r.unlock&&s.d>=r.cost*(anomaly()?.research||1)){s.d-=r.cost*(anomaly()?.research||1);s.research.push(i);s.lastMeaningfulAction=Date.now();log('研究完了：'+r.name);render();save()}}if(b.dataset.milestone!==undefined){const i=+b.dataset.milestone,m=milestones[i];if(!(s.milestoneClaims||[]).includes(i)&&milestoneValue(m)>=m.goal){s.milestoneClaims.push(i);s.lastMeaningfulAction=Date.now();if(m.rewardType==='e'){s.e+=m.reward;s.totalE+=m.reward}else if(m.rewardType==='d'){s.d+=m.reward;s.totalD+=m.reward}else s.shards+=m.reward;log('長期目標達成：'+m.name);render();save()}}if(b.dataset.mission!==undefined){const i=+b.dataset.mission,m=missions[i];if(!s.claims.includes(i)&&missionValue(m)>=m.goal){s.claims.push(i);s.lastMeaningfulAction=Date.now();s.e+=m.reward;s.totalE+=m.reward;log('指令達成：'+m.name);render();save()}}if(b.dataset.perm!==undefined){const i=+b.dataset.perm,p=permanents[i];if(p&&!s.permanent.includes(i)&&s.shards>=p.cost){s.lastMeaningfulAction=Date.now();s.shards-=p.cost;s.permanent.push(i);log('恒久強化：'+p.name);render();save()}}if(b.dataset.contract==='claim'){const ct=contractProgress();if(ct&&!s.contractClaimed&&ct.value>=ct.goal){s.contractClaimed=true;s.shards+=Math.max(3,Math.floor(5*(1+.2*Math.sqrt(Math.max(0,s.cycle-1)))));s.lastMeaningfulAction=Date.now();log('サイクル指令達成：再生片5個を獲得。');render();save()}}if(b.dataset.repeat!==undefined){const p=repeatablePermanents.find(x=>x.id===b.dataset.repeat);if(p){const lv=Math.max(0,Math.floor(Number(s.permanentLevels?.[p.id])||0)),cost=Math.ceil(p.base*Math.pow(p.growth,lv));if(s.shards>=cost){s.shards-=cost;s.permanentLevels=s.permanentLevels||{};s.permanentLevels[p.id]=lv+1;s.lastMeaningfulAction=Date.now();log(p.name+'をLv '+(lv+1)+' に強化。');render();save()}}}if(b.dataset.protocol!==undefined&&!s.protocol&&s.shards>=3){const id=b.dataset.protocol;if(['overdrive','observation','resonance'].includes(id)){s.shards-=3;s.protocol=id;s.lastMeaningfulAction=Date.now();log('恒久方針を選択：'+({overdrive:'星核過給',observation:'観測特化',resonance:'共鳴調律'}[id]));render();save()}}});
 $('exportStats').addEventListener('click',()=>{const data={game:'星環再生計画',exportedAt:new Date().toISOString(),balance:{buildingGrowth:BUILDING_GROWTH,buildingCostGrowth:1.2,sectorMultiplier:SECTOR_MULTIPLIER,sectorMechanics:SECTOR_MECHANICS,synergyUnlockedAt:1,protocol:s.protocol,anomaly:anomaly(),permanentLevels:s.permanentLevels,cycleClicks:s.cycleClicks,contractClaimed:s.contractClaimed},visibleSeconds:s.visibleSeconds,sectorTimes:s.sectorTimes,clicks:s.clicks,owned:s.owned,research:s.research,restoredSectors:s.sector};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='orbit-play-stats.json';a.click();URL.revokeObjectURL(url)});
 const simulationMode=new URLSearchParams(location.search).has('simulation');
 if(simulationMode){
