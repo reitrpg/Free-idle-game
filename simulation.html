@@ -16,7 +16,7 @@
 <p class="muted">本環境はゲーム本体の生産・購入・研究・復旧・恒久強化関数を呼び出し、仮想時間を進めます。プレイヤーの実測データではありません。</p>
 <div class="panel">
  <h2>テスト設定</h2>
- <div class="row"><label>検証周回数 <select id="cycles"><option value="1">1周</option><option value="2">2周</option><option value="3" selected>3周</option></select></label><label>1回の時間刻み <select id="step"><option value="1">1秒</option><option value="5" selected>5秒</option><option value="10">10秒</option></select></label><label>1周の上限 <select id="limit"><option value="4">4時間</option><option value="8" selected>8時間</option><option value="12">12時間</option><option value="24">24時間</option></select></label></div>
+ <div class="row"><label>検証周回数 <select id="cycles"><option value="1">1周</option><option value="2">2周</option><option value="3">3周</option><option value="4">4周</option><option value="5">5周</option><option value="6" selected>6周</option></select></label><label>クリック頻度 <select id="clickEvery"><option value="5">5秒ごと</option><option value="30">30秒ごと</option><option value="60">60秒ごと</option><option value="0">開始時のみ</option></select></label><label>1回の時間刻み <select id="step"><option value="1">1秒</option><option value="5" selected>5秒</option><option value="10">10秒</option></select></label><label>1周の上限 <select id="limit"><option value="4">4時間</option><option value="8" selected>8時間</option><option value="12">12時間</option><option value="24">24時間</option></select></label></div>
  <p class="muted">3種類の購入方針（均衡型・研究優先型・エネルギー優先型）を同じ初期条件で比較します。各方針は独立した新規セーブから開始します。</p>
  <div class="row"><button id="run" class="primary" disabled>シミュレーション開始</button><button id="cancel" disabled>中止</button><button id="download" disabled>結果JSONを書き出す</button><span id="status" class="muted">ゲーム本体の読み込み待ち</span></div>
  <div class="bar"><i id="progress"></i></div>
@@ -42,16 +42,16 @@ function policyOrder(policy,s){
  const ratio=s.energyRate/Math.max(s.dataRate,1e-12);
  return ratio>180?[1,3,5,7,0,2,4,6]:[0,2,4,6,1,3,5,7];
 }
-async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,logs){
- const api=runtime;api.reset();let records=[],completed=true,reason='目標周回数達成',globalStart=0;
+async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEverySeconds,logs){
+ const api=runtime;api.reset();let records=[],completed=true,reason='目標周回数達成';api.click(1);let clickElapsed=0;
  api.setProtocol('resonance');
  for(let cycle=1;cycle<=cycleTarget;cycle++){
   const start=api.snapshot().seconds,limit=start+maxHours*3600;
   let lastKey='',lastProgress=start,maxStall=0,iterations=0;
   while(api.snapshot().seconds<limit&&!cancelled){
    let s=api.snapshot();
-   api.click(1);
    api.step(stepSeconds);
+   if(clickEverySeconds>0){clickElapsed+=stepSeconds;const clicks=Math.floor(clickElapsed/clickEverySeconds);if(clicks>0){api.click(clicks);clickElapsed-=clicks*clickEverySeconds}}
    api.claim();
    s=api.snapshot();
    const order=policyOrder(policy,s);
@@ -94,15 +94,15 @@ function renderResult(results,logs){
 }
 async function run(){
  if(!runtime)return;cancelled=false;$('run').disabled=true;$('cancel').disabled=false;$('download').disabled=true;$('progress').style.width='0%';$('summary').textContent='計算中…';$('table').innerHTML='';$('logs').textContent='';
- const logs=[],cycleTarget=+$('cycles').value,stepSeconds=+$('step').value,maxHours=+$('limit').value;
+ const logs=[],cycleTarget=+$('cycles').value,stepSeconds=+$('step').value,maxHours=+$('limit').value,clickEverySeconds=+$('clickEvery').value;
  const policies=[['balanced','均衡型'],['research','研究優先型'],['energy','エネルギー優先型']],results=[];
  for(let i=0;i<policies.length&&!cancelled;i++){
   $('status').textContent=policies[i][1]+'を実行中';
-  results.push(await runPolicy(policies[i][0],policies[i][1],cycleTarget,stepSeconds,maxHours,logs));
+  results.push(await runPolicy(policies[i][0],policies[i][1],cycleTarget,stepSeconds,maxHours,clickEverySeconds,logs));
   renderResult(results,logs);
   $('progress').style.width=((i+1)/policies.length*100)+'%';
  }
- lastResult={createdAt:new Date().toISOString(),settings:{cycleTarget,stepSeconds,maxHours},results,logs};
+ lastResult={createdAt:new Date().toISOString(),settings:{cycleTarget,stepSeconds,maxHours,clickEverySeconds},results,logs};
  $('run').disabled=false;$('cancel').disabled=true;$('download').disabled=false;
  $('status').textContent=cancelled?'中止しました':'テスト終了';
  renderResult(results,logs);
