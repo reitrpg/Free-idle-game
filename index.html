@@ -145,6 +145,7 @@ const simulationMode=new URLSearchParams(location.search).has('simulation');
 if(simulationMode){
  window.__ORBIT_TEST__={
   reset(){s=fresh();active='build';return this.snapshot()},
+  click(count=1){const n=Math.max(0,Math.min(100000,Math.floor(Number(count)||0))),gain=clickGain()*n;s.e+=gain;s.totalE+=gain;s.clicks+=n;s.cycleClicks+=n;s.bestE=Math.max(s.bestE,s.e);return gain},
   step(seconds){const dt=Math.max(0,Math.min(86400,Number(seconds)||0)),r=rates();s.e+=r.e*dt;s.d+=r.d*dt;s.totalE+=r.e*dt;s.totalD+=r.d*dt;s.bestE=Math.max(s.bestE,s.e);s.visibleSeconds+=dt;return this.snapshot()},
   buy(i,mode='max'){if(!Number.isInteger(i)||i<0||i>=buildings.length)return 0;return mode==='ten'?buyCount(i,10):mode==='one'?(buy(i)?1:0):buyBulk(i)},
   research(i){const r=researches[i],cost=r&&r.cost*(anomaly()?.research||1);if(!r||s.research.includes(i)||s.sector<r.unlock||s.d<cost)return false;s.d-=cost;s.research.push(i);return true},
