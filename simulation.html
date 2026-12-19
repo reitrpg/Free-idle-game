@@ -69,7 +69,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
    api.restore();
    s=api.snapshot();
    if(s.shards>=3&&!s.protocol)api.setProtocol('resonance');
-   api.buyPermanent();
+   api.buyPermanent(policy);
    const key=snapshotKey(s);
    if(key!==lastKey){lastKey=key;lastProgress=s.seconds}
    maxStall=Math.max(maxStall,s.seconds-lastProgress);
