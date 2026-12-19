@@ -42,8 +42,8 @@ function policyOrder(policy,s){
  const ratio=s.energyRate/Math.max(s.dataRate,1e-12),target=policy==='research'?100:policy==='energy'?500:250;
  const objective=s.objective?.objective,eCount=s.owned[0]+s.owned[2]+s.owned[4]+s.owned[6],dCount=s.owned[1]+s.owned[3]+s.owned[5]+s.owned[7];
  let group;
- if(objective?.type===2&&dCount<80)group=data;
- else if(objective?.type===3&&(s.buildingCount<45||Math.abs(eCount-dCount)>15))group=eCount<dCount?energy:data;
+ if(objective?.type===2&&dCount<objective.data)group=data;
+ else if(objective?.type===3&&(s.buildingCount<objective.total||Math.abs(eCount-dCount)>objective.balance))group=eCount<dCount?energy:data;
  else group=ratio<target?energy:data;
  return group.slice().sort((a,b)=>{
   const sa=rate[a]*Math.pow(1.035,s.owned[a])/(base[a]*Math.pow(1.2,s.owned[a]));
