@@ -181,7 +181,7 @@ if(simulationMode){
      if(a){
       const before=Math.min(.6,lv*.08),after=Math.min(.6,(lv+1)*.08);
       const adjusted=(raw,res)=>raw<1?raw+(1-raw)*res:raw;
-      gain=wE*Math.log(adjusted(a.energy,before)/adjusted(a.energy,after))+wD*Math.log(adjusted(a.data,before)/adjusted(a.data,after));
+      gain=wE*Math.log(adjusted(a.energy,after)/adjusted(a.energy,before))+wD*Math.log(adjusted(a.data,after)/adjusted(a.data,before));
      }
     }
     if(gain>0)candidates.push({kind:'repeat',id:p.id,cost,level:lv,score:gain/cost});
