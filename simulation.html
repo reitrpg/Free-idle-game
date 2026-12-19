@@ -72,7 +72,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
    iterations++;
    if(s.finaleComplete){
     const elapsed=s.seconds-start;
-    records.push({cycle:s.cycle,anomaly:s.anomaly,seconds:elapsed,completed:true,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
+    records.push({cycle:s.cycle,anomaly:s.anomaly,objective:s.objective?.objective?.name||'不明',objectiveProgress:s.objective,cycleClicks:s.cycleClicks||0,seconds:elapsed,completed:true,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
     logLine(logs,label+' / 周回'+cycle+'：クリア '+duration(elapsed)+'、再生片 '+fmt(s.shards)+'、最大停滞 '+duration(maxStall));
     if(cycle<cycleTarget){api.prestige();api.setProtocol('resonance')}
     break;
@@ -81,7 +81,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
   }
   if(cancelled){completed=false;reason='ユーザーによる中止';break}
   if(!records.some(x=>x.cycle===cycle)){
-   const s=api.snapshot();records.push({cycle:s.cycle,anomaly:s.anomaly,seconds:s.seconds-start,completed:false,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
+   const s=api.snapshot();records.push({cycle:s.cycle,anomaly:s.anomaly,objective:s.objective?.objective?.name||'不明',objectiveProgress:s.objective,cycleClicks:s.cycleClicks||0,seconds:s.seconds-start,completed:false,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
    completed=false;reason='時間上限内にクリアできず';
    logLine(logs,label+' / 周回'+cycle+'：未クリア。宙域 '+s.sector+'/6、設備 '+s.buildingCount+'、研究 '+s.research.length+'/10、最大停滞 '+duration(maxStall));
    break;
@@ -91,8 +91,8 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
 }
 function renderResult(results,logs){
  const rows=[];
- for(const r of results)for(const c of r.cycles)rows.push('<tr><td>'+r.label+'</td><td>'+c.cycle+'</td><td>'+(c.anomaly||'なし')+'</td><td class="'+(c.completed?'ok':'bad')+'">'+(c.completed?duration(c.seconds):'未クリア ('+duration(c.seconds)+')')+'</td><td>'+c.buildings+'</td><td>'+c.energyBuildings+' / '+c.dataBuildings+'</td><td>'+c.research+'/10</td><td>'+fmt(c.shards)+'</td><td>'+duration(c.maxStall)+'</td></tr>');
- $('table').innerHTML='<table><thead><tr><th>方針</th><th>周回</th><th>異常ID</th><th>結果 / 時間</th><th>設備</th><th>エネルギー / データ設備</th><th>研究</th><th>再生片</th><th>最大停滞</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+ for(const r of results)for(const c of r.cycles)rows.push('<tr><td>'+r.label+'</td><td>'+c.cycle+'</td><td>'+c.objective+'</td><td>'+(c.anomaly||'なし')+'</td><td class="'+(c.completed?'ok':'bad')+'">'+(c.completed?duration(c.seconds):'未クリア ('+duration(c.seconds)+')')+'</td><td>'+c.buildings+'</td><td>'+c.energyBuildings+' / '+c.dataBuildings+'</td><td>'+c.research+'/10</td><td>'+c.cycleClicks+'</td><td>'+fmt(c.shards)+'</td><td>'+duration(c.maxStall)+'</td></tr>');
+ $('table').innerHTML='<table><thead><tr><th>方針</th><th>周回</th><th>最終目標</th><th>異常</th><th>結果 / 時間</th><th>設備</th><th>エネルギー / データ設備</th><th>研究</th><th>クリック</th><th>再生片</th><th>最大停滞</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
  const total=results.length,passed=results.filter(r=>r.completed).length;
  $('summary').innerHTML='方針単位の完遂：<strong>'+passed+' / '+total+'</strong><br>各周回はゲーム内の仮想時間で計測。最大停滞は設備数・研究数・宙域進行に変化がなかった連続時間。';
  $('logs').textContent=logs.join('\n');
