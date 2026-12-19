@@ -17,7 +17,7 @@
 <div class="panel">
  <h2>テスト設定</h2>
  <div class="row"><label>検証周回数 <select id="cycles"><option value="1">1周</option><option value="2">2周</option><option value="3">3周</option><option value="4">4周</option><option value="5">5周</option><option value="6" selected>6周</option></select></label><label>クリック頻度 <select id="clickEvery"><option value="5">5秒ごと</option><option value="30">30秒ごと</option><option value="60">60秒ごと</option><option value="0">開始時のみ</option></select></label><label>購入頻度 <select id="purchaseEvery"><option value="5">5秒ごと</option><option value="10">10秒ごと</option><option value="20" selected>20秒ごと</option><option value="30">30秒ごと</option></select></label><label>1回の時間刻み <select id="step"><option value="1">1秒</option><option value="5" selected>5秒</option><option value="10">10秒</option></select></label><label>1周の上限 <select id="limit"><option value="4">4時間</option><option value="8" selected>8時間</option><option value="12">12時間</option><option value="24">24時間</option></select></label></div>
- <p class="muted">3種類の購入方針を比較します。通常時は研究優先がエネルギー/データ比100、均衡型が250、エネルギー優先が500を目標に購入します。第2サイクルはデータ設備80基、第3サイクルは両設備数の差15基以内、第4サイクルはクリック120回を優先条件として購入・操作方針を調整します。各方針は独立した新規セーブから開始します。</p>
+ <p class="muted">3種類の購入方針を比較します。通常時は研究優先がエネルギー/データ比100、均衡型が250、エネルギー優先が500を目標に購入します。第2サイクルはデータ設備80基、第3サイクルは両設備数の差15基以内、第4サイクルはクリック120回を目指し、クリックごとに全生産が60秒間1.25倍になる効果を活用します。クリック頻度を変えてブースト稼働率も比較できます。各方針は独立した新規セーブから開始します。</p>
  <div class="row"><button id="run" class="primary" disabled>シミュレーション開始</button><button id="cancel" disabled>中止</button><button id="download" disabled>結果JSONを書き出す</button><span id="status" class="muted">ゲーム本体の読み込み待ち</span></div>
  <div class="bar"><i id="progress"></i></div>
 </div>
@@ -76,7 +76,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
    iterations++;
    if(s.finaleComplete){
     const elapsed=s.seconds-start;
-    records.push({cycle:s.cycle,anomaly:s.anomaly,objective:s.objective?.objective?.name||'不明',objectiveProgress:s.objective,cycleClicks:s.cycleClicks||0,seconds:elapsed,completed:true,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
+    records.push({cycle:s.cycle,anomaly:s.anomaly,objective:s.objective?.objective?.name||'不明',objectiveProgress:s.objective,cycleClicks:s.cycleClicks||0,manualBoostRemaining:s.manualBoostRemaining||0,seconds:elapsed,completed:true,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
     logLine(logs,label+' / 周回'+cycle+'：クリア '+duration(elapsed)+'、再生片 '+fmt(s.shards)+'、最大停滞 '+duration(maxStall));
     if(cycle<cycleTarget){api.prestige();api.setProtocol('resonance')}
     break;
@@ -85,7 +85,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
   }
   if(cancelled){completed=false;reason='ユーザーによる中止';break}
   if(!records.some(x=>x.cycle===cycle)){
-   const s=api.snapshot();records.push({cycle:s.cycle,anomaly:s.anomaly,objective:s.objective?.objective?.name||'不明',objectiveProgress:s.objective,cycleClicks:s.cycleClicks||0,seconds:s.seconds-start,completed:false,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
+   const s=api.snapshot();records.push({cycle:s.cycle,anomaly:s.anomaly,objective:s.objective?.objective?.name||'不明',objectiveProgress:s.objective,cycleClicks:s.cycleClicks||0,manualBoostRemaining:s.manualBoostRemaining||0,seconds:s.seconds-start,completed:false,shards:s.shards,buildings:s.buildingCount,...buildingSplit(s),research:s.research.length,energyRate:s.energyRate,dataRate:s.dataRate,maxStall,iterations,permanentLevels:s.permanentLevels});
    completed=false;reason='時間上限内にクリアできず';
    logLine(logs,label+' / 周回'+cycle+'：未クリア。宙域 '+s.sector+'/6、設備 '+s.buildingCount+'、研究 '+s.research.length+'/10、最大停滞 '+duration(maxStall));
    break;
@@ -96,7 +96,7 @@ async function runPolicy(policy,label,cycleTarget,stepSeconds,maxHours,clickEver
 function renderResult(results,logs){
  const rows=[];
  for(const r of results)for(const c of r.cycles)rows.push('<tr><td>'+r.label+'</td><td>'+c.cycle+'</td><td>'+c.objective+'</td><td>'+(c.anomaly||'なし')+'</td><td class="'+(c.completed?'ok':'bad')+'">'+(c.completed?duration(c.seconds):'未クリア ('+duration(c.seconds)+')')+'</td><td>'+c.buildings+'</td><td>'+c.energyBuildings+' / '+c.dataBuildings+'</td><td>'+c.research+'/10</td><td>'+c.cycleClicks+'</td><td>'+fmt(c.shards)+'</td><td>'+duration(c.maxStall)+'</td></tr>');
- $('table').innerHTML='<table><thead><tr><th>方針</th><th>周回</th><th>最終目標</th><th>異常</th><th>結果 / 時間</th><th>設備</th><th>エネルギー / データ設備</th><th>研究</th><th>クリック</th><th>再生片</th><th>最大停滞</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+ $('table').innerHTML='<table><thead><tr><th>方針</th><th>周回</th><th>最終目標</th><th>異常</th><th>結果 / 時間</th><th>設備</th><th>エネルギー / データ設備</th><th>研究</th><th>クリック</th><th>ブースト残秒</th><th>再生片</th><th>最大停滞</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
  const total=results.length,passed=results.filter(r=>r.completed).length;
  $('summary').innerHTML='方針単位の完遂：<strong>'+passed+' / '+total+'</strong><br>各周回はゲーム内の仮想時間で計測。最大停滞は設備数・研究数・宙域進行に変化がなかった連続時間。';
  $('logs').textContent=logs.join('\n');
