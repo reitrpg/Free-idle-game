@@ -157,7 +157,42 @@ if(simulationMode){
   claim(){let count=0;missions.forEach((m,i)=>{if(!s.claims.includes(i)&&missionValue(m)>=m.goal){s.claims.push(i);s.e+=m.reward;s.totalE+=m.reward;count++}});milestones.forEach((m,i)=>{if(!s.milestoneClaims.includes(i)&&milestoneValue(m)>=m.goal){s.milestoneClaims.push(i);if(m.rewardType==='e'){s.e+=m.reward;s.totalE+=m.reward}else if(m.rewardType==='d'){s.d+=m.reward;s.totalD+=m.reward}else s.shards+=m.reward;count++}});const ct=contractProgress();if(ct&&!s.contractClaimed&&ct.value>=ct.goal){s.contractClaimed=true;s.shards+=Math.max(3,Math.floor(5*(cycleRewardMultiplier())));count++}return count},
   prestige(){if(!s.finaleComplete)return false;const keep={shards:s.shards,permanent:s.permanent.slice(),permanentLevels:{...(s.permanentLevels||{})},protocol:s.protocol,cycle:s.cycle+1,visibleSeconds:s.visibleSeconds,clicks:s.clicks};s=fresh();Object.assign(s,{shards:keep.shards,permanent:keep.permanent,permanentLevels:keep.permanentLevels,protocol:keep.protocol,cycle:keep.cycle,anomaly:((keep.cycle-2)%3)+1,visibleSeconds:keep.visibleSeconds,sectorVisibleStart:keep.visibleSeconds,clicks:keep.clicks});return true},
   setProtocol(id){if(!s.protocol&&s.shards>=3&&['overdrive','observation','resonance'].includes(id)){s.shards-=3;s.protocol=id;return true}return false},
-  buyPermanent(){let bought=0;for(let i=0;i<permanents.length;i++){const p=permanents[i];if(!s.permanent.includes(i)&&s.shards>=p.cost){s.shards-=p.cost;s.permanent.push(i);bought++}}for(const p of repeatablePermanents){const lv=s.permanentLevels[p.id]||0,cost=Math.ceil(p.base*Math.pow(p.growth,lv));if(s.shards>=cost&&(p.id!=='analysis'||lv<8)){s.shards-=cost;s.permanentLevels[p.id]=lv+1;bought++}}return bought},
+  buyPermanent(policy='balanced'){
+   const r=rates(),sum=Math.max(1e-12,r.e+r.d);
+   let wE=r.d/sum,wD=r.e/sum;
+   if(policy==='research'){wE*=.65;wD*=1.35}
+   if(policy==='energy'){wE*=1.35;wD*=.65}
+   const norm=Math.max(1e-12,wE+wD);wE/=norm;wD/=norm;
+   const clickWeight=cycleObjective().type===4?.18:.015,candidates=[];
+   permanents.forEach((p,i)=>{
+    if(s.permanent.includes(i)||s.shards<p.cost)return;
+    const effect=p.effect==='e'?'energy':p.effect==='d'?'data':p.effect==='c'?'click':p.effect;
+    const weight=effect==='all'?1:effect==='energy'?wE:effect==='data'?wD:clickWeight;
+    candidates.push({kind:'permanent',index:i,cost:p.cost,score:Math.log(p.mult)*weight/p.cost});
+   });
+   repeatablePermanents.forEach(p=>{
+    const lv=Math.max(0,Math.floor(Number(s.permanentLevels?.[p.id])||0)),cost=Math.ceil(p.base*Math.pow(p.growth,lv));
+    if(s.shards<cost||(p.id==='analysis'&&lv>=8))return;
+    let gain=0;
+    if(p.id==='resonance')gain=Math.log(p.mult)*(Math.pow(lv+1,.8)-Math.pow(lv,.8));
+    if(p.id==='echo')gain=Math.log(p.mult)*(Math.pow(lv+1,.8)-Math.pow(lv,.8))*clickWeight;
+    if(p.id==='analysis'){
+     const a=anomaly();
+     if(a){
+      const before=Math.min(.6,lv*.08),after=Math.min(.6,(lv+1)*.08);
+      const adjusted=(raw,res)=>raw<1?raw+(1-raw)*res:raw;
+      gain=wE*Math.log(adjusted(a.energy,before)/adjusted(a.energy,after))+wD*Math.log(adjusted(a.data,before)/adjusted(a.data,after));
+     }
+    }
+    if(gain>0)candidates.push({kind:'repeat',id:p.id,cost,level:lv,score:gain/cost});
+   });
+   candidates.sort((a,b)=>b.score-a.score);
+   const best=candidates[0];if(!best)return 0;
+   s.shards-=best.cost;
+   if(best.kind==='permanent')s.permanent.push(best.index);
+   else s.permanentLevels[best.id]=best.level+1;
+   return 1;
+  },
   snapshot(){const r=rates();return {cycle:s.cycle,anomaly:s.anomaly,seconds:s.visibleSeconds,energy:s.e,data:s.d,totalEnergy:s.totalE,totalData:s.totalD,energyRate:r.e,dataRate:r.d,shards:s.shards,owned:s.owned.slice(),buildingCount:s.owned.reduce((a,v)=>a+v,0),research:s.research.slice(),sector:s.sector,finaleComplete:s.finaleComplete,objective:cycleObjectiveProgress(),cycleClicks:s.cycleClicks||0,manualBoostRemaining:Math.max(0,(s.manualBoostUntil||0)-s.visibleSeconds),permanentLevels:{...(s.permanentLevels||{})},contractClaimed:s.contractClaimed}}
  };
 }
